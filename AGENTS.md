@@ -33,7 +33,7 @@ A Tauri 2 desktop app: a React 19, TypeScript and Vite renderer over a Rust back
 
 ## Releases and Updates
 
-- Drover adds `.github/workflows/release.yml` and `.mocontrol/release.mjs`, and reads `.mocontrol/project.json`.
+- Drover adds its release workflow and release script when it creates the app. Don't edit them.
 - A release runs `npm ci`, `npm test`, then `npx tauri build --target <target> --config <file>`.
 - `bundle.targets` lists only what Drover ships: the macOS app and dmg, the NSIS installer and the AppImage. Don't add `msi`: WiX fails on non-Latin names.
 - That config sets `version`, `bundle.createUpdaterArtifacts` and `plugins.updater.endpoints`. Keep `version` in `tauri.conf.json` a plain `x.y.z`.
