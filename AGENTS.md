@@ -1,0 +1,40 @@
+# Working in This App
+
+A Tauri 2 desktop app: a React 19, TypeScript and Vite renderer over a Rust backend. Drover builds, signs, hosts and updates its releases.
+
+## Commands
+
+- `npm run tauri dev` runs the app.
+- `npm test` runs the renderer tests (Vitest, jsdom, Tauri API mocks). They must pass headless on macOS, Windows and Linux.
+- `npm run build` typechecks and builds the renderer.
+- `npm run tauri build` packages the app into `src-tauri/target/release/bundle/`.
+- `npx shadcn@latest add <component>` adds a UI component to `src/components/ui/`.
+- `npm run tauri icon <png>` regenerates `src-tauri/icons/`.
+
+## Layout
+
+- `src/components/home/home-app.tsx` is the main window.
+- `src/components/settings/` is the Settings window, routed by `#/settings/<section>`.
+- `src/components/ui/` holds shadcn components (style `base-nova`). Add and update them with the shadcn CLI.
+- `src/lib/ipc.ts` is the only module that talks to Rust: commands through `invoke`, events through `listen`.
+- `src-tauri/src/lib.rs` holds the commands and startup; `settings.rs`, `updates.rs`, `menu.rs` and `navigation.rs` hold the rest.
+- `src-tauri/tauri.conf.json` holds the name, version, windows and updater config.
+- `test/` holds the tests.
+
+## Rules
+
+- The app's name lives only in `tauri.conf.json`: `productName`, `identifier` and the main window's `title`. Code reads it at runtime.
+- To add a command, write a `#[tauri::command]`, register it in `generate_handler!` and expose it in `ipc.ts` in camelCase.
+- The app's own commands need no capability. Add a plugin permission to `src-tauri/capabilities/default.json` only when the renderer calls that plugin.
+- Links open in the default browser (`navigation.rs`). App windows never leave the app.
+- Create windows from async commands or spawned tasks. A synchronous command that creates a window can deadlock on Windows.
+- The theme is set with `AppHandle::set_theme`. CSS follows `prefers-color-scheme`.
+
+## Releases and Updates
+
+- Drover adds `.github/workflows/release.yml` and `.mocontrol/release.mjs`, and reads `.mocontrol/project.json`.
+- A release runs `npm ci`, `npm test`, then `npx tauri build --target <target> --config <file>`.
+- That config sets `version`, `bundle.createUpdaterArtifacts` and `plugins.updater.endpoints`. Keep `version` in `tauri.conf.json` a plain `x.y.z`.
+- Updates turn on only when `plugins.updater.pubkey` and `plugins.updater.endpoints` are both set. Drover writes the public key when it creates the app.
+- Without them the app hides Check for Updates and the automatic-check setting.
+- The release build gets the private key in `TAURI_SIGNING_PRIVATE_KEY`. Never commit a key.
