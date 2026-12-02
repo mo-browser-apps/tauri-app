@@ -29,6 +29,7 @@ A Tauri 2 desktop app: a React 19, TypeScript and Vite renderer over a Rust back
 - Links open in the default browser (`navigation.rs`). App windows never leave the app.
 - Create windows from async commands or spawned tasks. A synchronous command that creates a window can deadlock on Windows.
 - The theme is set with `AppHandle::set_theme`. CSS follows `prefers-color-scheme`.
+- On macOS both windows overlay the titlebar on a 48px toolbar. Empty toolbar space carries `data-tauri-drag-region`.
 
 ## Releases and Updates
 

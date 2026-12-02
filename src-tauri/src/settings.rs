@@ -127,6 +127,12 @@ pub fn open(app: &AppHandle, section: &str) -> tauri::Result<()> {
         .inner_size(560.0, 600.0)
         .min_inner_size(520.0, 400.0)
         .center();
+    // As the main window in tauri.conf.json: the traffic lights on the 48px toolbar's baseline.
+    #[cfg(target_os = "macos")]
+    let builder = builder
+        .title_bar_style(tauri::TitleBarStyle::Overlay)
+        .hidden_title(true)
+        .traffic_light_position(tauri::LogicalPosition::new(19.0, 17.0));
     let _window = navigation::guard(app, builder).build()?;
     // The menu bar belongs to the main window on Windows and Linux.
     #[cfg(not(target_os = "macos"))]

@@ -18,7 +18,10 @@
         "minWidth": 360,
         "minHeight": 240,
         "center": true,
-        "create": false
+        "create": false,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "trafficLightPosition": { "x": 19, "y": 17 }
       }
     ],
     "security": {
