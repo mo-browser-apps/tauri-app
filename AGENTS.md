@@ -35,7 +35,7 @@ A Tauri 2 desktop app: a React 19, TypeScript and Vite renderer over a Rust back
 
 - Drover adds `.github/workflows/release.yml` and `.mocontrol/release.mjs`, and reads `.mocontrol/project.json`.
 - A release runs `npm ci`, `npm test`, then `npx tauri build --target <target> --config <file>`.
+- `bundle.targets` lists only what Drover ships: the macOS app and dmg, the NSIS installer and the AppImage. Don't add `msi`: WiX fails on non-Latin names.
 - That config sets `version`, `bundle.createUpdaterArtifacts` and `plugins.updater.endpoints`. Keep `version` in `tauri.conf.json` a plain `x.y.z`.
-- Updates turn on only when `plugins.updater.pubkey` and `plugins.updater.endpoints` are both set. Drover writes the public key when it creates the app.
-- Without them the app hides Check for Updates and the automatic-check setting.
+- Updates turn on only when `plugins.updater.pubkey` and `plugins.updater.endpoints` are both set; until then Check for Updates and the automatic-check setting stay hidden. Drover writes the public key when it creates the app.
 - The release build gets the private key in `TAURI_SIGNING_PRIVATE_KEY`. Never commit a key.
