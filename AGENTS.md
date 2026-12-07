@@ -15,6 +15,7 @@ A Tauri 2 desktop app: a React 19, TypeScript and Vite renderer over a Rust back
 
 - `src/components/home/home-app.tsx` is the main window.
 - `src/components/settings/` is the Settings window, routed by `#/settings/<section>`.
+- `src/components/feedback/feedback-app.tsx` is the Send Feedback window, at `#/feedback`.
 - `src/components/ui/` holds shadcn components (style `base-nova`). Add and update them with the shadcn CLI.
 - `src/lib/ipc.ts` is the only module that talks to Rust: commands through `invoke`, events through `listen`.
 - `src-tauri/src/lib.rs` holds the commands and startup; `settings.rs`, `updates.rs`, `feedback.rs`, `menu.rs` and `navigation.rs` hold the rest.
@@ -25,11 +26,11 @@ A Tauri 2 desktop app: a React 19, TypeScript and Vite renderer over a Rust back
 
 - The app's name lives only in `tauri.conf.json`: `productName`, `identifier` and the main window's `title`. Code reads it at runtime.
 - To add a command, write a `#[tauri::command]`, register it in `generate_handler!` and expose it in `ipc.ts` in camelCase.
-- The app's own commands need no capability. Add a plugin permission to `src-tauri/capabilities/default.json` only when the renderer calls that plugin.
+- The app's own commands need no capability. Capabilities are per window label: `src-tauri/capabilities/default.json` covers the main and Settings windows, `feedback.json` the Send Feedback window. Add a plugin permission only to the capability of the window that calls that plugin.
 - Links open in the default browser (`navigation.rs`). App windows never leave the app.
 - Create windows from async commands or spawned tasks. A synchronous command that creates a window can deadlock on Windows.
 - The theme is set with `AppHandle::set_theme`. CSS follows `prefers-color-scheme`.
-- On macOS both windows overlay the titlebar on a 48px toolbar. Empty toolbar space carries `data-tauri-drag-region`.
+- On macOS the main and Settings windows overlay the titlebar on a 48px toolbar. Empty toolbar space carries `data-tauri-drag-region`. Send Feedback keeps the native titlebar.
 
 ## Releases and Updates
 

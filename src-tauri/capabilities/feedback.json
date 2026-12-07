@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "feedback",
+  "description": "The Send Feedback window closes itself after the thanks. The app's own commands, send_feedback among them, need no permission.",
+  "windows": ["feedback"],
+  "permissions": ["core:window:allow-close"]
+}

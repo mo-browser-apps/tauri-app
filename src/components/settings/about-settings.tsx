@@ -1,7 +1,6 @@
 import * as React from "react"
 
 import icon from "../../../src-tauri/icons/128x128@2x.png"
-import { FeedbackDialog } from "@/components/feedback/feedback-dialog"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
@@ -16,7 +15,6 @@ export function AboutSettings() {
   const [updatesEnabled, setUpdatesEnabled] = React.useState(false)
   const [checking, setChecking] = React.useState(false)
   const [feedbackEnabled, setFeedbackEnabled] = React.useState(false)
-  const [feedbackOpen, setFeedbackOpen] = React.useState(false)
 
   React.useEffect(() => {
     ipc.app.getAppInfo().then(setInfo, (error: unknown) => console.warn("Couldn't read the app info:", error))
@@ -38,6 +36,10 @@ export function AboutSettings() {
       .checkForUpdates()
       .catch((error: unknown) => console.warn("Couldn't check for updates:", error))
       .finally(() => setChecking(false))
+  }
+
+  function openFeedback() {
+    ipc.app.openFeedback().catch((error: unknown) => console.warn("Couldn't open Send Feedback:", error))
   }
 
   return (
@@ -67,13 +69,12 @@ export function AboutSettings() {
               </Button>
             )}
             {feedbackEnabled && (
-              <Button variant="secondary" size="sm" onClick={() => setFeedbackOpen(true)}>
-                Send Feedback…
+              <Button variant="secondary" size="sm" onClick={openFeedback}>
+                Send Feedback
               </Button>
             )}
           </div>
         )}
-        <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />
       </div>
       {info?.copyright && <p className="text-xs text-muted-foreground">{info.copyright}</p>}
     </div>

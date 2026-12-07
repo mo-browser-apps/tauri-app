@@ -41,6 +41,12 @@ async fn open_settings(app: AppHandle, section: String) -> tauri::Result<()> {
     settings::open(&app, &section)
 }
 
+// Async, as open_settings.
+#[tauri::command]
+async fn open_feedback(app: AppHandle) -> tauri::Result<()> {
+    feedback::open(&app)
+}
+
 /// A command chosen from the application menu, run by the main window's renderer.
 #[derive(Clone, Serialize, Deserialize)]
 struct MenuCommand {
@@ -101,6 +107,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_app_info,
             open_settings,
+            open_feedback,
             settings::get_settings,
             settings::set_check_for_updates_automatically,
             settings::set_theme,

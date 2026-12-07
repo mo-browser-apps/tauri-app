@@ -1,13 +1,16 @@
-//! Send Feedback (the menu and Settings, About): sends what the user typed to Drover. Feedback is on
-//! only in a build made with `DROVER_FEEDBACK_URL` and `DROVER_FEEDBACK_KEY` set; Drover's release
-//! workflow sets both for an app that takes feedback. Sent from here, not the renderer: the content
-//! security policy keeps the renderer off other hosts.
+//! Send Feedback (the menu and Settings, About): its window, and sending what the user typed to
+//! Drover. Feedback is on only in a build made with `DROVER_FEEDBACK_URL` and `DROVER_FEEDBACK_KEY`
+//! set; Drover's release workflow sets both for an app that takes feedback. Sent from here, not the
+//! renderer: the content security policy keeps the renderer off other hosts.
 
-use std::time::Duration;
+use std::{sync::LazyLock, time::Duration};
 
+use regex::Regex;
 use serde::Deserialize;
 use serde_json::json;
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+
+use crate::navigation;
 
 /// The ingest endpoint, ending in `/v1`, and the app's key there; the key is not a secret.
 const TARGET: Option<(&str, &str)> = match (
@@ -21,9 +24,39 @@ const TARGET: Option<(&str, &str)> = match (
 const MAX_TEXT: usize = 5000;
 const MAX_EMAIL: usize = 254;
 const CATEGORIES: [&str; 4] = ["bug", "feature", "question", "other"];
+/// Drover's email check (zod's `z.email()`); the form (src/components/feedback) applies it too.
+static EMAIL: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$")
+        .expect("a valid pattern")
+});
 
 pub fn enabled() -> bool {
     TARGET.is_some()
+}
+
+/// Opens the Send Feedback window (the renderer's `#/feedback`), or brings the open one forward
+/// with its draft. Call it off the main thread: building a window there can deadlock on Windows.
+pub fn open(app: &AppHandle) -> tauri::Result<()> {
+    if !enabled() {
+        return Ok(());
+    }
+    if let Some(window) = app.get_webview_window("feedback") {
+        window.unminimize()?;
+        window.show()?;
+        return window.set_focus();
+    }
+    let url = WebviewUrl::App("index.html#/feedback".into());
+    // A small form with the native titlebar on every platform.
+    let builder = WebviewWindowBuilder::new(app, "feedback", url)
+        .title("Send Feedback")
+        .inner_size(440.0, 560.0)
+        .resizable(false)
+        .center();
+    let _window = navigation::guard(app, builder).build()?;
+    // The menu bar belongs to the main window on Windows and Linux.
+    #[cfg(not(target_os = "macos"))]
+    _window.remove_menu()?;
+    Ok(())
 }
 
 /// What the user typed in the form; nothing else is sent but the app version, OS and architecture.
@@ -34,7 +67,7 @@ pub struct Feedback {
     email: Option<String>,
 }
 
-/// Checks the form as the ingest endpoint does; the error is shown to the user.
+/// Checks the form as the ingest endpoint does.
 fn validate(mut feedback: Feedback) -> Result<Feedback, String> {
     feedback.text = feedback.text.trim().into();
     // UTF-16 units, as the endpoint and the form's maxLength count them.
@@ -53,15 +86,10 @@ fn validate(mut feedback: Feedback) -> Result<Feedback, String> {
         .email
         .map(|email| email.trim().to_owned())
         .filter(|email| !email.is_empty());
-    if let Some(email) = &feedback.email {
-        let valid = email.len() <= MAX_EMAIL
-            && !email.contains(char::is_whitespace)
-            && email.split_once('@').is_some_and(|(name, domain)| {
-                !name.is_empty() && domain.contains('.') && !domain.contains('@')
-            });
-        if !valid {
-            return Err("Enter a valid email address, or leave it empty.".into());
-        }
+    if let Some(email) = &feedback.email
+        && (email.len() > MAX_EMAIL || !EMAIL.is_match(email))
+    {
+        return Err("Enter a valid email address, or leave it empty.".into());
     }
     Ok(feedback)
 }
@@ -141,6 +169,26 @@ mod tests {
         // An emoji is two UTF-16 units, as the endpoint counts them.
         assert!(form(&"😀".repeat(MAX_TEXT / 2 + 1), None, None).is_err());
         assert!(form("Hi", Some("praise"), None).is_err());
-        assert!(form("Hi", None, Some("me@localhost")).is_err());
+        for email in ["first.o'neil+tag@mail.example-site.co", "a_b-c@x1.io"] {
+            assert!(form("Hi", None, Some(email)).is_ok(), "{email}");
+        }
+        for email in [
+            "me@localhost",
+            ".me@example.com",
+            "me.@example.com",
+            "m..e@example.com",
+            "me'@example.com",
+            "me@-example.com",
+            "me@example.c0m",
+            "me@example.c",
+            "me@@example.com",
+            "m e@example.com",
+            "mé@example.com",
+        ] {
+            assert!(form("Hi", None, Some(email)).is_err(), "{email}");
+        }
+        let long = format!("{}@example.com", "a".repeat(MAX_EMAIL - 11));
+        assert!(form("Hi", None, Some(&long)).is_err());
+        assert!(form("Hi", None, Some(&long[1..])).is_ok());
     }
 }

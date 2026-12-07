@@ -135,13 +135,7 @@ pub fn handle(app: &AppHandle, event: MenuEvent) {
                 updates::check(&app, parent, true).await;
                 Ok(())
             }
-            // A renderer command, but its dialog needs the main window in front.
-            "send-feedback" => crate::dispatch_menu_command(
-                app.clone(),
-                MenuCommand {
-                    command: id.clone(),
-                },
-            ),
+            "send-feedback" => feedback::open(&app),
             _ => app.emit_to("main", "menu-command", MenuCommand { command: id }),
         };
         if let Err(error) = result {

@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core"
 import { listen, type UnlistenFn } from "@tauri-apps/api/event"
+import { getCurrentWindow } from "@tauri-apps/api/window"
 
 /**
  * The renderer's calls into the Rust side (src-tauri/src): one function per Tauri command, plus the
@@ -41,7 +42,7 @@ export type Feedback = {
 }
 
 /** A menu item's id that the renderer runs; add one string per command the menu sends. */
-export type Command = "send-feedback"
+export type Command = never
 
 export type MenuCommand = { command: Command }
 
@@ -58,6 +59,8 @@ export const ipc = {
     getAppInfo: () => invoke<AppInfo>("get_app_info"),
     /** Opens the Settings window on `section`, or brings it forward and switches to it. */
     openSettings: (section: SettingsSection) => invoke<void>("open_settings", { section }),
+    /** Opens the Send Feedback window, or brings the open one forward with its draft. */
+    openFeedback: () => invoke<void>("open_feedback"),
   },
   settings: {
     getSettings: () => invoke<Settings>("get_settings"),
@@ -69,8 +72,11 @@ export const ipc = {
     checkForUpdates: () => invoke<void>("check_for_updates"),
   },
   feedback: {
-    /** Rejects with a message to show the user. */
     send: (feedback: Feedback) => invoke<void>("send_feedback", { feedback }),
+  },
+  window: {
+    /** Closes the calling window; its capability needs `core:window:allow-close`. */
+    close: () => getCurrentWindow().close(),
   },
   menu: {
     /** Runs `handler` for each command chosen from the menu; the main window only. */
