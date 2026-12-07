@@ -6,7 +6,7 @@
 use std::{sync::LazyLock, time::Duration};
 
 use regex::Regex;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::json;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
@@ -94,8 +94,17 @@ fn validate(mut feedback: Feedback) -> Result<Feedback, String> {
     Ok(feedback)
 }
 
+/// How sending went: `Refused` when Drover answered but didn't take it, `Offline` without an answer.
+#[derive(Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Sent {
+    Sent,
+    Refused,
+    Offline,
+}
+
 #[tauri::command]
-pub async fn send_feedback(app: AppHandle, feedback: Feedback) -> Result<(), String> {
+pub async fn send_feedback(app: AppHandle, feedback: Feedback) -> Result<Sent, String> {
     let Some((url, key)) = TARGET else {
         return Err("This build doesn't send feedback.".into());
     };
@@ -131,17 +140,17 @@ pub async fn send_feedback(app: AppHandle, feedback: Feedback) -> Result<(), Str
         .json(&body)
         .send()
         .await;
-    match sent {
-        Ok(response) if response.status() == reqwest::StatusCode::ACCEPTED => Ok(()),
+    Ok(match sent {
+        Ok(response) if response.status() == reqwest::StatusCode::ACCEPTED => Sent::Sent,
         Ok(response) => {
             eprintln!("Feedback refused: {}", response.status());
-            Err("Couldn't send your feedback. Try again later.".into())
+            Sent::Refused
         }
         Err(error) => {
             eprintln!("Couldn't send feedback: {error}");
-            Err("Couldn't send your feedback. Check your connection and try again.".into())
+            Sent::Offline
         }
-    }
+    })
 }
 
 #[cfg(test)]

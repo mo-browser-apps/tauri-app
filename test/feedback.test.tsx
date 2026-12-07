@@ -7,7 +7,7 @@ import { FeedbackApp } from "@/components/feedback/feedback-app"
 import type { Feedback } from "@/lib/ipc"
 
 test("Send Feedback checks the email, retries a failed send and closes after the thanks", async () => {
-  // The Rust side as the renderer sees it: feedback.rs's command, failing once.
+  // The Rust side as the renderer sees it: feedback.rs's command, offline once.
   const sent: Feedback[] = []
   let closed = false
   mockWindows("feedback")
@@ -15,7 +15,7 @@ test("Send Feedback checks the email, retries a failed send and closes after the
     if (command === "plugin:window|close") closed = true
     if (command !== "send_feedback") return
     sent.push((args as { feedback: Feedback }).feedback)
-    if (sent.length === 1) throw "Couldn't send your feedback. Check your connection and try again."
+    return sent.length === 1 ? "offline" : "sent"
   })
   render(<FeedbackApp />)
 
@@ -28,6 +28,7 @@ test("Send Feedback checks the email, retries a failed send and closes after the
 
   await userEvent.type(screen.getByLabelText("Email (optional)"), ".com ")
   await userEvent.click(screen.getByRole("button", { name: "Send" }))
+  expect(await screen.findByText("Check your internet connection and try again.")).toBeTruthy()
   await userEvent.click(await screen.findByRole("button", { name: "Try Again" }))
   await userEvent.click(await screen.findByRole("button", { name: "Close" }))
 

@@ -41,6 +41,9 @@ export type Feedback = {
   email?: string
 }
 
+/** How sending went: `refused` when Drover answered but didn't take it, `offline` without an answer. */
+export type FeedbackResult = "sent" | "refused" | "offline"
+
 /** A menu item's id that the renderer runs; add one string per command the menu sends. */
 export type Command = never
 
@@ -72,7 +75,7 @@ export const ipc = {
     checkForUpdates: () => invoke<void>("check_for_updates"),
   },
   feedback: {
-    send: (feedback: Feedback) => invoke<void>("send_feedback", { feedback }),
+    send: (feedback: Feedback) => invoke<FeedbackResult>("send_feedback", { feedback }),
   },
   window: {
     /** Closes the calling window; its capability needs `core:window:allow-close`. */
