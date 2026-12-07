@@ -1,6 +1,6 @@
-//! The application menu. On macOS About, Check for Updates and Settings live in the app menu; on
-//! Windows and Linux Settings is in File, and About and Check for Updates in Help. About opens
-//! Settings on its About page. An item without a case in `handle` is a renderer command: its id
+//! The application menu. On macOS About, Check for Updates, Send Feedback and Settings live in the
+//! app menu; on Windows and Linux Settings is in File, and the others in Help. About opens Settings
+//! on its About page. An item without a case in `handle` is a renderer command: its id
 //! reaches the main window as a `menu-command` event (`ipc.menu.onCommand` in src/lib/ipc.ts).
 
 use tauri::{
@@ -8,7 +8,7 @@ use tauri::{
     menu::{IsMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu},
 };
 
-use crate::{MenuCommand, settings, updates};
+use crate::{MenuCommand, feedback, settings, updates};
 
 pub fn install(app: &AppHandle) -> tauri::Result<()> {
     let name = &app.package_info().name;
@@ -21,6 +21,8 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         true,
         None::<&str>,
     )?;
+    let send_feedback =
+        MenuItem::with_id(app, "send-feedback", "Send Feedback…", true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
     let edit = Submenu::with_items(
         app,
@@ -36,12 +38,15 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
             &PredefinedMenuItem::select_all(app, None)?,
         ],
     )?;
-    // Without an update key and server, the app has no Check for Updates.
-    let updates: Vec<&dyn IsMenuItem<Wry>> = if updates::enabled(app) {
-        vec![&check_for_updates]
-    } else {
-        vec![]
-    };
+    // Without an update key and server, the app has no Check for Updates; without a feedback
+    // endpoint, no Send Feedback.
+    let mut extras: Vec<&dyn IsMenuItem<Wry>> = vec![];
+    if updates::enabled(app) {
+        extras.push(&check_for_updates);
+    }
+    if feedback::enabled() {
+        extras.push(&send_feedback);
+    }
 
     #[cfg(target_os = "macos")]
     let menu = {
@@ -50,7 +55,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         let show_all = PredefinedMenuItem::show_all(app, None)?;
         let quit = PredefinedMenuItem::quit(app, None)?;
         let mut items: Vec<&dyn IsMenuItem<Wry>> = vec![&about];
-        items.extend(updates);
+        items.extend(extras);
         items.extend::<[&dyn IsMenuItem<Wry>; 8]>([
             &separator,
             &settings,
@@ -96,7 +101,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     #[cfg(not(target_os = "macos"))]
     let menu = {
         let close = PredefinedMenuItem::close_window(app, None)?;
-        let mut help = updates;
+        let mut help = extras;
         if !help.is_empty() {
             help.push(&separator);
         }
@@ -130,6 +135,13 @@ pub fn handle(app: &AppHandle, event: MenuEvent) {
                 updates::check(&app, parent, true).await;
                 Ok(())
             }
+            // A renderer command, but its dialog needs the main window in front.
+            "send-feedback" => crate::dispatch_menu_command(
+                app.clone(),
+                MenuCommand {
+                    command: id.clone(),
+                },
+            ),
             _ => app.emit_to("main", "menu-command", MenuCommand { command: id }),
         };
         if let Err(error) = result {

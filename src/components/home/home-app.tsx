@@ -1,12 +1,25 @@
+import * as React from "react"
+
+import { FeedbackDialog } from "@/components/feedback/feedback-dialog"
 import { Kbd } from "@/components/ui/kbd"
+import { ipc } from "@/lib/ipc"
 import { isMac, MOD } from "@/lib/platform"
 
 /**
  * The main window (`#/`): an empty 48px toolbar on the traffic lights' baseline, and
  * "Hello, world!" in the middle, with a hint for opening Settings. Replace the content with the
- * app; keep the toolbar's drag region.
+ * app; keep the toolbar's drag region and the menu's Send Feedback.
  */
 export function HomeApp() {
+  const [feedbackOpen, setFeedbackOpen] = React.useState(false)
+
+  React.useEffect(() => {
+    const unlisten = ipc.menu.onCommand(({ command }) => {
+      if (command === "send-feedback") setFeedbackOpen(true)
+    })
+    return () => void unlisten.then((stop) => stop())
+  }, [])
+
   return (
     <div className="flex h-svh flex-col bg-background">
       {/* Flush to the top, under the macOS traffic lights; the empty bar drags the window. Put
@@ -23,6 +36,8 @@ export function HomeApp() {
           Press <Kbd>{MOD},</Kbd> to open Settings
         </p>
       </main>
+
+      <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />
     </div>
   )
 }

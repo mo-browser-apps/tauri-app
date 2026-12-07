@@ -6,7 +6,7 @@ use std::{fs, path::PathBuf, sync::Mutex};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State, Theme, WebviewUrl, WebviewWindowBuilder};
 
-use crate::{navigation, updates};
+use crate::{feedback, navigation, updates};
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -25,14 +25,15 @@ impl Default for Settings {
     }
 }
 
-/// What the renderer gets: the settings, and whether updates are configured. Without them
-/// Settings hides the update controls.
+/// What the renderer gets: the settings, and whether updates and feedback are configured. Without
+/// them Settings hides their controls.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SettingsReply {
     #[serde(flatten)]
     settings: Settings,
     updates_enabled: bool,
+    feedback_enabled: bool,
 }
 
 fn file(app: &AppHandle) -> tauri::Result<PathBuf> {
@@ -61,6 +62,7 @@ fn reply(app: &AppHandle, settings: &Settings) -> SettingsReply {
     SettingsReply {
         settings: settings.clone(),
         updates_enabled: updates::enabled(app),
+        feedback_enabled: feedback::enabled(),
     }
 }
 

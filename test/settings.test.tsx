@@ -8,7 +8,7 @@ import type { Settings } from "@/lib/ipc"
 
 test("a theme picked in Settings is saved", async () => {
   // The Rust side as the renderer sees it: settings.rs's commands.
-  let settings: Settings = { theme: "system", checkForUpdatesAutomatically: true, updatesEnabled: false }
+  let settings: Settings = { theme: "system", checkForUpdatesAutomatically: true, updatesEnabled: false, feedbackEnabled: false }
   mockIPC((command, args) => {
     if (command === "get_settings") return settings
     if (command === "set_theme") {

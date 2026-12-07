@@ -17,7 +17,7 @@ A Tauri 2 desktop app: a React 19, TypeScript and Vite renderer over a Rust back
 - `src/components/settings/` is the Settings window, routed by `#/settings/<section>`.
 - `src/components/ui/` holds shadcn components (style `base-nova`). Add and update them with the shadcn CLI.
 - `src/lib/ipc.ts` is the only module that talks to Rust: commands through `invoke`, events through `listen`.
-- `src-tauri/src/lib.rs` holds the commands and startup; `settings.rs`, `updates.rs`, `menu.rs` and `navigation.rs` hold the rest.
+- `src-tauri/src/lib.rs` holds the commands and startup; `settings.rs`, `updates.rs`, `feedback.rs`, `menu.rs` and `navigation.rs` hold the rest.
 - `src-tauri/tauri.conf.json` holds the name, version, windows and updater config.
 - `test/` holds the tests.
 
@@ -38,4 +38,5 @@ A Tauri 2 desktop app: a React 19, TypeScript and Vite renderer over a Rust back
 - `bundle.targets` lists only what Drover ships: the macOS app and dmg, the NSIS installer and the AppImage. Don't add `msi`: WiX fails on non-Latin names.
 - That config sets `version`, `bundle.createUpdaterArtifacts` and `plugins.updater.endpoints`. Keep `version` in `tauri.conf.json` a plain `x.y.z`.
 - Updates turn on only when `plugins.updater.pubkey` and `plugins.updater.endpoints` are both set; until then Check for Updates and the automatic-check setting stay hidden. Drover writes the public key when it creates the app.
+- Send Feedback turns on only in a build made with `DROVER_FEEDBACK_URL` and `DROVER_FEEDBACK_KEY` set; until then its menu item and About button stay hidden. Drover's release workflow sets both when the app takes feedback.
 - The release build gets the private key in `TAURI_SIGNING_PRIVATE_KEY`. Never commit a key.

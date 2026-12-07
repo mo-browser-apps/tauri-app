@@ -1,3 +1,4 @@
+mod feedback;
 mod menu;
 mod navigation;
 mod settings;
@@ -104,6 +105,7 @@ pub fn run() {
             settings::set_check_for_updates_automatically,
             settings::set_theme,
             updates::check_for_updates,
+            feedback::send_feedback,
             set_menu_state,
             dispatch_menu_command,
         ])
