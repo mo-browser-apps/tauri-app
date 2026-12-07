@@ -1,3 +1,4 @@
+mod feedback;
 mod menu;
 mod navigation;
 mod settings;
@@ -38,6 +39,12 @@ fn get_app_info(app: AppHandle) -> AppInfo {
 #[tauri::command]
 async fn open_settings(app: AppHandle, section: String) -> tauri::Result<()> {
     settings::open(&app, &section)
+}
+
+// Async, as open_settings.
+#[tauri::command]
+async fn open_feedback(app: AppHandle) -> tauri::Result<()> {
+    feedback::open(&app)
 }
 
 /// A command chosen from the application menu, run by the main window's renderer.
@@ -100,10 +107,12 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_app_info,
             open_settings,
+            open_feedback,
             settings::get_settings,
             settings::set_check_for_updates_automatically,
             settings::set_theme,
             updates::check_for_updates,
+            feedback::send_feedback,
             set_menu_state,
             dispatch_menu_command,
         ])

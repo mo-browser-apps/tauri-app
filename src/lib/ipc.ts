@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core"
 import { listen, type UnlistenFn } from "@tauri-apps/api/event"
+import { getCurrentWindow } from "@tauri-apps/api/window"
 
 /**
  * The renderer's calls into the Rust side (src-tauri/src): one function per Tauri command, plus the
@@ -24,8 +25,24 @@ export type Settings = {
   checkForUpdatesAutomatically: boolean
   /** Whether the app has an update key and server; without them Settings hides the update controls. */
   updatesEnabled: boolean
+  /** Whether the build has a feedback endpoint; without one the app hides Send Feedback. */
+  feedbackEnabled: boolean
   theme: Theme
 }
+
+export type FeedbackCategory = "bug" | "feature" | "question" | "other"
+
+/** What the user typed in Send Feedback; the Rust side adds the app version, OS and architecture. */
+export type Feedback = {
+  /** Up to 5,000 characters. */
+  text: string
+  category?: FeedbackCategory
+  /** Only to reply to the user. */
+  email?: string
+}
+
+/** How sending went: `refused` when Drover answered but didn't take it, `offline` without an answer. */
+export type FeedbackResult = "sent" | "refused" | "offline"
 
 /** A menu item's id that the renderer runs; add one string per command the menu sends. */
 export type Command = never
@@ -45,6 +62,8 @@ export const ipc = {
     getAppInfo: () => invoke<AppInfo>("get_app_info"),
     /** Opens the Settings window on `section`, or brings it forward and switches to it. */
     openSettings: (section: SettingsSection) => invoke<void>("open_settings", { section }),
+    /** Opens the Send Feedback window, or brings the open one forward with its draft. */
+    openFeedback: () => invoke<void>("open_feedback"),
   },
   settings: {
     getSettings: () => invoke<Settings>("get_settings"),
@@ -54,6 +73,13 @@ export const ipc = {
     setTheme: (theme: Theme) => invoke<Settings>("set_theme", { theme }),
     /** Checks now and reports the outcome in native dialogs; resolves when they're closed. */
     checkForUpdates: () => invoke<void>("check_for_updates"),
+  },
+  feedback: {
+    send: (feedback: Feedback) => invoke<FeedbackResult>("send_feedback", { feedback }),
+  },
+  window: {
+    /** Closes the calling window; its capability needs `core:window:allow-close`. */
+    close: () => getCurrentWindow().close(),
   },
   menu: {
     /** Runs `handler` for each command chosen from the menu; the main window only. */

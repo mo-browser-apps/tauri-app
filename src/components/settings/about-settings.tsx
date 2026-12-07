@@ -8,18 +8,25 @@ import { ipc, type AppInfo } from "@/lib/ipc"
 
 /**
  * Settings, About: the app icon (one of `bundle.icon`, so it is always the bundled one), name and
- * version, and Check for Updates when the app has updates.
+ * version, Check for Updates when the app has updates and Send Feedback when it takes feedback.
  */
 export function AboutSettings() {
   const [info, setInfo] = React.useState<AppInfo | null>(null)
   const [updatesEnabled, setUpdatesEnabled] = React.useState(false)
   const [checking, setChecking] = React.useState(false)
+  const [feedbackEnabled, setFeedbackEnabled] = React.useState(false)
 
   React.useEffect(() => {
     ipc.app.getAppInfo().then(setInfo, (error: unknown) => console.warn("Couldn't read the app info:", error))
     ipc.settings
       .getSettings()
-      .then((settings) => setUpdatesEnabled(settings.updatesEnabled), (error: unknown) => console.warn("Couldn't load the settings:", error))
+      .then(
+        (settings) => {
+          setUpdatesEnabled(settings.updatesEnabled)
+          setFeedbackEnabled(settings.feedbackEnabled)
+        },
+        (error: unknown) => console.warn("Couldn't load the settings:", error),
+      )
   }, [])
 
   function checkForUpdates() {
@@ -29,6 +36,10 @@ export function AboutSettings() {
       .checkForUpdates()
       .catch((error: unknown) => console.warn("Couldn't check for updates:", error))
       .finally(() => setChecking(false))
+  }
+
+  function openFeedback() {
+    ipc.app.openFeedback().catch((error: unknown) => console.warn("Couldn't open Send Feedback:", error))
   }
 
   return (
@@ -49,11 +60,20 @@ export function AboutSettings() {
             <Skeleton className="h-3 w-28" />
           </div>
         )}
-        {updatesEnabled && (
-          <Button variant="secondary" size="sm" disabled={checking} onClick={checkForUpdates}>
-            {checking && <Spinner data-icon="inline-start" />}
-            Check for Updates…
-          </Button>
+        {(updatesEnabled || feedbackEnabled) && (
+          <div className="flex flex-wrap justify-center gap-2">
+            {updatesEnabled && (
+              <Button variant="secondary" size="sm" disabled={checking} onClick={checkForUpdates}>
+                {checking && <Spinner data-icon="inline-start" />}
+                Check for Updates…
+              </Button>
+            )}
+            {feedbackEnabled && (
+              <Button variant="secondary" size="sm" onClick={openFeedback}>
+                Send Feedback
+              </Button>
+            )}
+          </div>
         )}
       </div>
       {info?.copyright && <p className="text-xs text-muted-foreground">{info.copyright}</p>}
